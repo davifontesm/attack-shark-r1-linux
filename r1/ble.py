@@ -39,12 +39,15 @@ class BleDevice:
         self.path = "ble:" + dev.rsplit("/", 1)[-1]
         self.fd = True                      # só para compatibilidade com quem testa `dev.fd`
         self.char = {}
+        self.mtu = 23                       # MTU padrão do ATT; o BlueZ informa o negociado na característica
         for p, i in objs.items():
             c = i.get(GATT_CHAR)
             if c and p.startswith(dev + "/"):
                 for short in ("fee3", "fee4", "fee5"):
                     if c["UUID"] == _uuid(short):
                         self.char[short] = p
+                        if short == "fee3":
+                            self.mtu = int(c.get("MTU", 23))
         if "fee3" not in self.char or "fee4" not in self.char:
             raise BleUnavailable("serviço de configuração (0xFEE0) não encontrado")
         self._status = []                   # relatórios `03 10 40 st nível`
@@ -106,7 +109,7 @@ class BleDevice:
         data = bytes(data)
         if data[0] == 0x06:                 # polling não existe no modo Bluetooth (o app oficial também não envia)
             return
-        kind = "request" if len(data) <= 20 else "reliable"
+        kind = "request" if len(data) <= self.mtu - 3 else "reliable"
         try:
             self._call(self.char["fee3"], GATT_CHAR, "WriteValue",
                        GLib.Variant("(aya{sv})", (list(data), {"type": GLib.Variant("s", kind)})), timeout=8000)

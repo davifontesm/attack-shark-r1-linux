@@ -11,7 +11,7 @@ from .protocol import Config, battery_percent, parse_status, read_config, write_
 # estados informados para a interface
 SEM_DONGLE, SEM_PERMISSAO, DORMINDO, CONECTADO = "sem_dongle", "sem_permissao", "dormindo", "conectado"
 BLUETOOTH = "bluetooth"   # mouse em Bluetooth, mas o canal de configuração (GATT 0xFEE0) não está acessível
-BLE_WRITE_SECTIONS = {"05"}  # pacotes já validados por Bluetooth no mouse real (05 = tempos/debounce); 04, 08 e macros ainda não
+BLE_WRITE_SECTIONS = {"04", "05", "08"}  # validados por Bluetooth no mouse real: DPI, tempos e botões (macros não; 06 não existe)
 BATTERY_STALE_S = 15      # o receptor/cabo repetem o estado a cada ~2 s; sem relatório por isso tempo = sem leitura
 
 
@@ -150,7 +150,7 @@ class Worker(threading.Thread):
             if self.pending and self.kind == "ble" and (
                     not set(self.pending[1]) <= BLE_WRITE_SECTIONS or self.pending[2]):
                 self.pending = None
-                self.on_write_result(False, tr("Por Bluetooth só dá para gravar os tempos (suspensão e resposta dos botões): use o receptor 2.4G ou o cabo para o resto"))
+                self.on_write_result(False, tr("Por Bluetooth não dá para gravar macros nem a taxa de polling: use o receptor 2.4G ou o cabo para isso"))
             if self.pending:
                 cfg, secs, macros = self.pending
                 try:

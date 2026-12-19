@@ -129,6 +129,6 @@ EN = {
     "● Bluetooth (sem configuração)": "● Bluetooth (no configuration)",
     "O mouse está em modo Bluetooth. As configurações só podem ser lidas e alteradas pelo receptor 2.4G ou pelo cabo USB: troque o modo do mouse ou plugue o cabo.": "The mouse is in Bluetooth mode. Settings can only be read and changed through the 2.4G receiver or the USB cable: switch the mouse mode or plug in the cable.",
     "● Conectado por Bluetooth": "● Connected via Bluetooth",
-    "Bluetooth: dá para ver tudo, mas só os tempos (suspensão e resposta dos botões) podem ser gravados. Para o resto, use o receptor 2.4G ou o cabo.": "Bluetooth: you can see everything, but only the timings (sleep and button response time) can be saved. For the rest, use the 2.4G receiver or the cable.",
-    "Por Bluetooth só dá para gravar os tempos (suspensão e resposta dos botões): use o receptor 2.4G ou o cabo para o resto": "Over Bluetooth only the timings (sleep and button response time) can be saved: use the 2.4G receiver or the cable for the rest",
+    "Bluetooth: dá para ver e gravar DPI, botões e tempos. Macros e taxa de polling só pelo receptor 2.4G ou pelo cabo.": "Bluetooth: you can view and save DPI, buttons and timings. Macros and polling rate only through the 2.4G receiver or the cable.",
+    "Por Bluetooth não dá para gravar macros nem a taxa de polling: use o receptor 2.4G ou o cabo para isso": "Macros and the polling rate cannot be saved over Bluetooth: use the 2.4G receiver or the cable for those",
 }

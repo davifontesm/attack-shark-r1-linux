@@ -377,8 +377,11 @@ Observations from a real unit, both slots, read from sysfs / BlueZ without writi
   * **Confirmed on hardware (write path):** writing the `05` packet (debounce / sleep timers, 15 bytes) to `FEE3` over BLE changed the
     debounce 4 → 6 ms, the next read-back showed the new value, and writing the original packet restored it (rest of the
     configuration byte-identical).
-  * **Not yet verified:** the `04` (DPI), `08` (buttons) and `09` (macros, 64 bytes: needs a long/reliable write) packets over BLE, the
-    `a1`/`a2` messages, and what `FEE5` (indicate) carries. The app only writes `05` over Bluetooth (`BLE_WRITE_SECTIONS` in `r1/device.py`).
+  * **Also confirmed:** the `04` (DPI stage 6, 1600 → 1650 → restored) and `08` (button 6 Off → Play/Pause → restored) packets, 56 and 59
+    bytes, written as plain ATT write requests (the connection negotiated MTU 517, exposed by BlueZ as the characteristic's `MTU`
+    property); read-back matched each time and the original configuration was restored byte for byte.
+  * **Not verified:** `09` macros over BLE (the slot content cannot be read back to restore it), the `a1`/`a2` messages, and what `FEE5`
+    (indicate) carries. Polling (`06`) does not exist over BLE. The app writes `04`/`05`/`08` over Bluetooth (`BLE_WRITE_SECTIONS`).
   Wine has no GATT implementation, so the vendor app cannot be captured under Wine here; use a Windows BLE sniffer, or talk to the
   characteristics directly with BlueZ (D-Bus `org.bluez.GattCharacteristic1`) to test the hypotheses above.
 
@@ -420,7 +423,7 @@ Expect the same architecture (a0 command channel, dump = write packets, checksum
 * **RGB triples** at `dump[27:45]` are preserved but unused on the R1.
 * Reports `07`, `0c`, `10`, `22` (and `23…2e` on the cable descriptor) are declared but nothing in the official app writes them.
 * **Fire key:** the official app exposes no parameters; on hardware it acted as a held left click.
-* **Bluetooth writes** (section 7b): reading and the `05` packet work over GATT `0xFEE0`; `04`/`08`/`09` are untested.
+* **Bluetooth writes** (section 7b): reading and the `04`/`05`/`08` packets work over GATT `0xFEE0`; `09` (macros) is untested.
 * Macros cannot contain wheel events. 48 events is a hard limit (payload size).
 * The cable descriptor sizes for 04/05 differ by a few bytes; writes with the receiver-sized packets worked, but sizes
   were not tuned.
