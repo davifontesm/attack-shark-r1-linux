@@ -4,11 +4,13 @@ import threading
 import time
 
 from .i18n import tr
-from .hid import WIRED_PID, DeviceNotFound, Hidraw, NoPermission, find_hidraw
+from .hid import WIRED_PID, DeviceNotFound, Hidraw, NoPermission, bluetooth_mouse_present, find_hidraw
 from .protocol import Config, parse_status, read_config, write_macro, write_sections
 
 # estados informados para a interface
 SEM_DONGLE, SEM_PERMISSAO, DORMINDO, CONECTADO = "sem_dongle", "sem_permissao", "dormindo", "conectado"
+BLUETOOTH = "bluetooth"   # mouse em modo Bluetooth: o canal de configuração não existe nesse modo
+BATTERY_STALE_S = 15      # o receptor/cabo repetem o estado a cada ~2 s; sem relatório por isso tempo = sem leitura
 
 
 class Worker(threading.Thread):
@@ -23,6 +25,7 @@ class Worker(threading.Thread):
         self.dev = None
         self.paused = False
         self._st = None
+        self._st_time = 0.0
         self.dev_wired = False
 
     def apply(self, cfg: Config, sections, macros=None):
@@ -87,10 +90,13 @@ class Worker(threading.Thread):
             self.dev.close()
             self.dev = None
             return
+        now = time.monotonic()
         if st:
-            self._st = st
-        if self._st and self.on_battery:
-            self.on_battery(*self._st)
+            self._st, self._st_time = st, now
+        elif self._st and now - self._st_time > BATTERY_STALE_S:
+            self._st = None          # leitura velha: o mouse não está falando com este canal
+        if self.on_battery:
+            self.on_battery(*(self._st or (None, None)))
 
     def _do_write(self, cfg, sections, macros):
         cur = self._read(tries=4)
@@ -142,4 +148,7 @@ class Worker(threading.Thread):
             if cfg:
                 self.on_state(CONECTADO, cfg, self.dev.path)
             elif self.dev:
-                self.on_state(DORMINDO, None, self.dev.path)
+                if not self._st and not self.dev_wired and bluetooth_mouse_present():
+                    self.on_state(BLUETOOTH, None, self.dev.path)
+                else:
+                    self.on_state(DORMINDO, None, self.dev.path)

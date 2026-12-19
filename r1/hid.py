@@ -23,6 +23,18 @@ def HIDIOCGFEATURE(n):
 WIRED_PID = 0xFA61   # o mouse com o cabo USB plugado aparece com este PID
 
 
+def bluetooth_mouse_present():
+    """True se o R1 está conectado por Bluetooth (aparece como hidraw com HID_ID 0005 e nome R1mouse*)."""
+    for node in glob.glob("/sys/class/hidraw/hidraw*"):
+        try:
+            ue = open(os.path.join(node, "device", "uevent")).read()
+        except OSError:
+            continue
+        if "HID_ID=0005:" in ue and "HID_NAME=R1MOUSE" in ue.upper():
+            return True
+    return False
+
+
 class DeviceNotFound(Exception):
     pass
 

@@ -125,4 +125,7 @@ EN = {
     "Alterações aplicadas no mouse": "Changes applied to the mouse",
     "Mouse dormindo — mexa nele para aplicar": "Mouse asleep — move it to apply",
     "Não consegui confirmar a gravação — tentando de novo": "Could not confirm the write — trying again",
+    "Sem leitura da bateria": "No battery reading",
+    "● Bluetooth (sem configuração)": "● Bluetooth (no configuration)",
+    "O mouse está em modo Bluetooth. As configurações só podem ser lidas e alteradas pelo receptor 2.4G ou pelo cabo USB: troque o modo do mouse ou plugue o cabo.": "The mouse is in Bluetooth mode. Settings can only be read and changed through the 2.4G receiver or the USB cable: switch the mouse mode or plug in the cable.",
 }

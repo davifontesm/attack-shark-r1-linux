@@ -7,7 +7,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
 from . import profiles as prof
-from .device import CONECTADO, DORMINDO, SEM_DONGLE, SEM_PERMISSAO, Worker
+from .device import BLUETOOTH, CONECTADO, DORMINDO, SEM_DONGLE, SEM_PERMISSAO, Worker
 from . import i18n
 from .i18n import LANGS, set_language, tr
 from .mouse_widget import MouseView
@@ -565,6 +565,18 @@ class Window(Adw.ApplicationWindow):
         return False
 
     def _on_battery(self, estado, pct):
+        if pct is None:        # sem leitura recente: não mostra um valor velho
+            if self.cabo:
+                self.cabo = False
+                self._update_status(self._last_state, None)
+            self.battery.set_visible(False)
+            self.en_pct.set_label("—")
+            self.en_state.set_label(tr("Sem leitura da bateria"))
+            self.en_bar.set_value(0)
+            for c in ("ok", "warn", "bad"):
+                self.en_bar.remove_css_class(c)
+                self.en_pct.remove_css_class(c)
+            return False
         # estado 1 = normal; 2 e 3 = carregando/cabo (confirmar no hardware)
         carregando = estado in (2, 3)
         if carregando != self.cabo:
@@ -596,6 +608,7 @@ class Window(Adw.ApplicationWindow):
         txt, css = {
             CONECTADO: ((tr("● Conectado pelo cabo"), "ok") if self.cabo else (tr("● Conectado"), "ok")),
             DORMINDO: ((tr("● Cabo — aguardando o mouse"), "warn") if self.cabo else (tr("● Mouse dormindo — mexa nele"), "warn")),
+            BLUETOOTH: (tr("● Bluetooth (sem configuração)"), "warn"),
             SEM_DONGLE: (tr("● Receptor não encontrado"), "bad"),
             SEM_PERMISSAO: (tr("● Sem permissão de acesso"), "bad"),
         }[state]
@@ -603,7 +616,7 @@ class Window(Adw.ApplicationWindow):
         for c in ("ok", "warn", "bad"):
             self.status.remove_css_class(c)
         self.status.add_css_class(css)
-        self.mouse.dim = state in (SEM_DONGLE, SEM_PERMISSAO)
+        self.mouse.dim = state in (SEM_DONGLE, SEM_PERMISSAO, BLUETOOTH)
         self.mouse.queue_draw()
         if state == SEM_PERMISSAO:
             self.banner.set_title(tr("O sistema não deixou o app acessar o mouse. Instale a regra de acesso (udev) e reconecte o receptor."))
@@ -611,6 +624,10 @@ class Window(Adw.ApplicationWindow):
             self.banner.set_revealed(True)
         elif state == SEM_DONGLE:
             self.banner.set_title(tr("Receptor 2.4G do R1 não encontrado. Conecte o receptor USB e ligue o mouse."))
+            self.banner.set_button_label("")
+            self.banner.set_revealed(True)
+        elif state == BLUETOOTH:
+            self.banner.set_title(tr("O mouse está em modo Bluetooth. As configurações só podem ser lidas e alteradas pelo receptor 2.4G ou pelo cabo USB: troque o modo do mouse ou plugue o cabo."))
             self.banner.set_button_label("")
             self.banner.set_revealed(True)
         elif state == DORMINDO and self.cabo:
