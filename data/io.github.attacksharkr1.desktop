@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Attack Shark R1
+GenericName=Mouse configurator
+GenericName[pt_BR]=Configurador do mouse
+Comment=Configure DPI, buttons, polling and power of the Attack Shark R1
+Comment[pt_BR]=Configura DPI, botões, polling e energia do Attack Shark R1
+Exec=attack-shark-r1
+Icon=io.github.attacksharkr1
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=mouse;attack shark;r1;dpi;
+StartupWMClass=io.github.attacksharkr1

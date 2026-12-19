@@ -1,0 +1,63 @@
+/* ===== Attack Shark R1 — tema escuro com acento laranja ===== */
+window.r1 { background: #0c0d10; }
+
+/* painel esquerdo */
+.r1-side {
+    background:
+        radial-gradient(circle at 50% 80%, alpha(#ff6a1a, .10), transparent 60%),
+        linear-gradient(180deg, #16171c, #08080b);
+    border-right: 1px solid alpha(white, .06);
+}
+.r1-accent { background: linear-gradient(180deg, #ff8a3d, #ff4d00); border-radius: 3px; }
+.r1-brand { font-weight: 700; font-size: 0.78em; letter-spacing: 4px; color: alpha(white, .72); }
+.r1-model { font-weight: 900; font-size: 2.3em; letter-spacing: 3px; color: #ff6a1a; margin-top: -4px; }
+.r1-sub { color: alpha(white, .50); font-size: 0.85em; }
+
+/* pílulas de estado */
+.pill { border-radius: 999px; padding: 4px 13px; font-weight: 600; font-size: 0.82em; }
+.pill.ok   { background: alpha(#2ecc71, .14); color: #5be38f; border: 1px solid alpha(#2ecc71, .30); }
+.pill.warn { background: alpha(#f5a623, .14); color: #ffc15a; border: 1px solid alpha(#f5a623, .30); }
+.pill.bad  { background: alpha(#e74c3c, .14); color: #ff7b6b; border: 1px solid alpha(#e74c3c, .30); }
+
+/* bateria */
+.r1-bat-pct { font-weight: 800; font-size: 1.7em; font-feature-settings: "tnum"; }
+.r1-bat-pct.ok { color: #5be38f; }
+.r1-bat-pct.warn { color: #ffc15a; }
+.r1-bat-pct.bad { color: #ff7b6b; }
+levelbar.r1-bat trough { min-height: 8px; border-radius: 4px; background: alpha(white, .08); border: none; padding: 0; }
+levelbar.r1-bat block { min-height: 8px; border-radius: 4px; border: none; }
+levelbar.r1-bat block.empty { background: transparent; }
+levelbar.r1-bat.ok block.filled { background: linear-gradient(90deg, #1fa85a, #5be38f); }
+levelbar.r1-bat.warn block.filled { background: linear-gradient(90deg, #d68a00, #ffc15a); }
+levelbar.r1-bat.bad block.filled { background: linear-gradient(90deg, #c0392b, #ff7b6b); }
+
+/* abas */
+.r1-tabs { background: alpha(white, .04); border-radius: 12px; padding: 3px; }
+.r1-tab { background: transparent; border: none; box-shadow: none; border-radius: 9px; padding: 6px 14px; color: alpha(white, .62); font-weight: 600; }
+.r1-tab:hover { background: alpha(white, .06); color: white; }
+.r1-tab:checked { background: alpha(#ff6a1a, .20); color: #ff9a5c; }
+headerbar.flat { background: transparent; box-shadow: none; }
+
+/* cartões e grupos */
+preferencesgroup > box > box > label.heading, preferencesgroup label.heading { color: #ff8a4a; font-weight: 800; font-size: 0.8em; letter-spacing: 2px; }
+list.boxed-list, .boxed-list {
+    background: #15161b; border: 1px solid alpha(white, .07); border-radius: 14px;
+    box-shadow: 0 6px 18px -8px alpha(black, .7);
+}
+list.boxed-list > row { background: transparent; }
+list.boxed-list > row:hover { background: alpha(white, .025); }
+row.combo, row.spin, row.switch { min-height: 54px; }
+.card-note { background: alpha(#ff6a1a, .07); border: 1px solid alpha(#ff6a1a, .22); border-radius: 12px; padding: 11px 15px; color: alpha(white, .82); }
+
+/* controles */
+.dpi-val { font-weight: 700; font-feature-settings: "tnum"; min-width: 64px; }
+.dpi-active { color: #ff6a1a; }
+scale trough { min-height: 6px; border-radius: 3px; background: alpha(white, .10); }
+scale trough highlight { background: linear-gradient(90deg, #ff9a4d, #ff5a10); border-radius: 3px; }
+scale slider { background: #fff; min-width: 18px; min-height: 18px; box-shadow: 0 2px 6px alpha(black, .6); }
+button.suggested-action { background: linear-gradient(180deg, #ff7a2c, #f05a00); color: white; font-weight: 700; border: none; }
+button.suggested-action:hover { filter: brightness(1.1); }
+switch:checked { background: #ff6a1a; }
+
+.r1-card { background: #15161b; border: 1px solid alpha(white, .07); border-radius: 14px; padding: 16px 18px; box-shadow: 0 6px 18px -8px alpha(black, .7); }
+.r1-bat-pct.big { font-size: 2.6em; min-width: 110px; }
