@@ -606,7 +606,8 @@ class Window(Adw.ApplicationWindow):
         self._last_state = state
         self.connected = state == CONECTADO
         txt, css = {
-            CONECTADO: ((tr("● Conectado pelo cabo"), "ok") if self.cabo else (tr("● Conectado"), "ok")),
+            CONECTADO: ((tr("● Conectado por Bluetooth"), "ok") if (path or "").startswith("ble:")
+                        else (tr("● Conectado pelo cabo"), "ok") if self.cabo else (tr("● Conectado"), "ok")),
             DORMINDO: ((tr("● Cabo — aguardando o mouse"), "warn") if self.cabo else (tr("● Mouse dormindo — mexa nele"), "warn")),
             BLUETOOTH: (tr("● Bluetooth (sem configuração)"), "warn"),
             SEM_DONGLE: (tr("● Receptor não encontrado"), "bad"),
@@ -636,6 +637,10 @@ class Window(Adw.ApplicationWindow):
             self.banner.set_revealed(True)
         elif state == DORMINDO:
             self.banner.set_title(tr("O mouse está dormindo. Mova-o ou clique para acordá-lo; as alterações pendentes serão aplicadas."))
+            self.banner.set_button_label("")
+            self.banner.set_revealed(True)
+        elif state == CONECTADO and (path or "").startswith("ble:"):
+            self.banner.set_title(tr("Bluetooth: dá para ver as configurações, mas gravar por aqui ainda não foi liberado. Para alterar, use o receptor 2.4G ou o cabo."))
             self.banner.set_button_label("")
             self.banner.set_revealed(True)
         else:

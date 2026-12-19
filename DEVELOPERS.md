@@ -369,8 +369,14 @@ Observations from a real unit, both slots, read from sysfs / BlueZ without writi
     (polling code, DPI, …) and `0xA1`… other message types. The BLE `0xA0` layout is **not** identical to the USB dump (for example
     the polling code is read from byte 9 of the notification, versus byte 3 of the USB dump), so it needs to be decoded.
   * Some routines send small BLE-only packets that start with `a1 08 …` / `a2 08 …` (8 bytes); their meaning is unknown.
-  * **Not yet known:** the exact request that makes the mouse send its configuration over `FEE4` (it may be the USB read command
-    `a0 0a 80 00 01 …` written to `FEE3`, but this was not verified), and the full layout of the `A0`/`A1`/`A2` notifications.
+  * **Confirmed on hardware (read path):** subscribing to `FEE4` (and `FEE5`) with BlueZ `StartNotify`, then writing the USB read
+    command `a0 0a 80 00 01 00 00 00` to `FEE3` (write with response) makes the mouse answer with **one 118-byte notification on `FEE4`**:
+    `a0` followed by `dump[3:120]` of the USB configuration dump (so `dump = 0a 80 01 + notification[1:]`, padded with zeros to 128 bytes).
+    The content was identical to the dump read over the cable from the same mouse (DPI, buttons, checksums). Every ~5 s the mouse also
+    notifies the 4-byte status `10 40 <state> <level>` on `FEE4` (the USB report 03 payload without the report ID; level 0x0a = full).
+  * **Not yet verified:** writing configuration packets (`04`/`05`/`08`/`09`) to `FEE3` over BLE, the `a1`/`a2` messages, and what
+    `FEE5` (indicate) carries. The app in this repository therefore reads over Bluetooth but does not write (`BLE_WRITE = False` in
+    `r1/device.py`).
   Wine has no GATT implementation, so the vendor app cannot be captured under Wine here; use a Windows BLE sniffer, or talk to the
   characteristics directly with BlueZ (D-Bus `org.bluez.GattCharacteristic1`) to test the hypotheses above.
 
@@ -412,7 +418,7 @@ Expect the same architecture (a0 command channel, dump = write packets, checksum
 * **RGB triples** at `dump[27:45]` are preserved but unused on the R1.
 * Reports `07`, `0c`, `10`, `22` (and `23…2e` on the cable descriptor) are declared but nothing in the official app writes them.
 * **Fire key:** the official app exposes no parameters; on hardware it acted as a held left click.
-* **Bluetooth configuration** (section 7b): the `0xFEE0` GATT channel is undecoded.
+* **Bluetooth writes** (section 7b): reading over GATT `0xFEE0` works; writing is untested.
 * Macros cannot contain wheel events. 48 events is a hard limit (payload size).
 * The cable descriptor sizes for 04/05 differ by a few bytes; writes with the receiver-sized packets worked, but sizes
   were not tuned.

@@ -4,12 +4,14 @@ import threading
 import time
 
 from .i18n import tr
+from .ble import BleDevice, BleUnavailable
 from .hid import WIRED_PID, DeviceNotFound, Hidraw, NoPermission, bluetooth_mouse_present, find_hidraw
 from .protocol import Config, battery_percent, parse_status, read_config, write_macro, write_sections
 
 # estados informados para a interface
 SEM_DONGLE, SEM_PERMISSAO, DORMINDO, CONECTADO = "sem_dongle", "sem_permissao", "dormindo", "conectado"
-BLUETOOTH = "bluetooth"   # mouse em modo Bluetooth: o canal de configuração não existe nesse modo
+BLUETOOTH = "bluetooth"   # mouse em Bluetooth, mas o canal de configuração (GATT 0xFEE0) não está acessível
+BLE_WRITE = False         # gravação por Bluetooth: só a leitura foi validada no mouse real
 BATTERY_STALE_S = 15      # o receptor/cabo repetem o estado a cada ~2 s; sem relatório por isso tempo = sem leitura
 
 
@@ -27,6 +29,7 @@ class Worker(threading.Thread):
         self._st = None
         self._st_time = 0.0
         self.dev_wired = False
+        self.kind = None          # "wired" | "ble" | "dongle"
 
     def apply(self, cfg: Config, sections, macros=None):
         self.jobs.put((cfg.copy(), tuple(sections), dict(macros or {})))
@@ -35,33 +38,48 @@ class Worker(threading.Thread):
         self._halt.set()
         self.jobs.put(None)
 
-    def _open(self):
-        """Prefere o cabo USB (PID fa61, mesmo protocolo, o mouse não dorme); senão o receptor 2.4G."""
+    def _pick_transport(self):
+        """Cabo USB (mesmo protocolo, o mouse não dorme) > Bluetooth > receptor 2.4G."""
         try:
-            want = find_hidraw(WIRED_PID)
+            return "wired", find_hidraw(WIRED_PID)
         except DeviceNotFound:
-            want = None
-        if self.dev and want and self.dev.path != want:
-            self.dev.close()
-            self.dev = None
-            self._st = None
-        if self.dev and not want and self.dev_wired:
-            self.dev.close()
-            self.dev = None
-            self._st = None
+            pass
+        if bluetooth_mouse_present():
+            return "ble", None
+        return "dongle", None
+
+    def _close_dev(self):
+        if self.dev:
+            try:
+                self.dev.close()
+            except Exception:
+                pass
+        self.dev = None
+        self._st = None
+
+    def _open(self):
+        kind, want = self._pick_transport()
+        if self.dev and (self.kind != kind or (kind == "wired" and self.dev.path != want)):
+            self._close_dev()
         if self.dev:
             return True
+        if kind == "ble":
+            try:
+                self.dev, self.kind, self.dev_wired = BleDevice(), "ble", False
+                return True
+            except BleUnavailable:
+                self.on_state(BLUETOOTH, None, None)
+                return False
         try:
             self.dev = Hidraw(want) if want else Hidraw()
-            self.dev_wired = bool(want)
+            self.kind, self.dev_wired = kind, bool(want)
             return True
         except DeviceNotFound:
             self.on_state(SEM_DONGLE, None, None)
         except NoPermission as e:
             if want:        # cabo sem permissão: tenta o receptor
                 try:
-                    self.dev = Hidraw()
-                    self.dev_wired = False
+                    self.dev, self.kind, self.dev_wired = Hidraw(), "dongle", False
                     return True
                 except (DeviceNotFound, NoPermission):
                     pass
@@ -129,6 +147,9 @@ class Worker(threading.Thread):
             if not self._open():
                 continue
             self._poll_battery()
+            if self.pending and self.kind == "ble" and not BLE_WRITE:
+                self.pending = None
+                self.on_write_result(False, tr("Gravar por Bluetooth ainda não foi liberado: use o receptor 2.4G ou o cabo"))
             if self.pending:
                 cfg, secs, macros = self.pending
                 try:
@@ -148,7 +169,4 @@ class Worker(threading.Thread):
             if cfg:
                 self.on_state(CONECTADO, cfg, self.dev.path)
             elif self.dev:
-                if not self._st and not self.dev_wired and bluetooth_mouse_present():
-                    self.on_state(BLUETOOTH, None, self.dev.path)
-                else:
-                    self.on_state(DORMINDO, None, self.dev.path)
+                self.on_state(DORMINDO, None, self.dev.path)
