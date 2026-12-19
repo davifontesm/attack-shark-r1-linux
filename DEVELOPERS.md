@@ -355,9 +355,24 @@ Observations from a real unit, both slots, read from sysfs / BlueZ without writi
 
 * **Battery:** the standard Battery Level characteristic returned `0x64` (100 %) while the receiver reported level byte `0x0a` for the
   same mouse (see section 7), which is how the 0–10 scale was identified.
-* The official app imports Windows BLE GATT functions (strings `BluetoothGATTUnregisterEvent`, `m_iBleNum`) and has `ms_3_BLE`
-  UI items, so Bluetooth configuration exists in the vendor tool; it most likely talks to the `0xFEE0` service. Wine has no GATT
-  implementation, so it cannot be captured the way the USB protocol was; static analysis of the exe or a Windows BLE sniffer would be needed.
+* **What the official app does over BLE** (static analysis of `AttackShark.exe 1.0.0.2`, module at `0x40ac30`–`0x40c0c0`;
+  nothing here was exercised on hardware yet):
+  * It imports the Windows `BluetoothGATT*` functions and walks the device's services/characteristics.
+  * **Commands go to characteristic `0xFEE3`** (it looks for short UUID `0xFEE3` with the *writable* flag, `cmp [..],0xfee3` at
+    `0x40b300`) using `BluetoothGATTBeginReliableWrite` + `BluetoothGATTSetCharacteristicValue` (a reliable, with-response write).
+  * **Replies come as notifications on `0xFEE4`**: it finds `0xFEE4` (`0x40bbb0`), writes its Client Characteristic Configuration
+    descriptor with "notifications on" and registers a callback (`0x423d40`).
+  * The generic "send a packet" wrapper (`0x42263x`) is shared with USB. When the BLE flag (`this+0x404`) is set it forwards the **same
+    buffer, report ID in the first byte**, to the BLE writer, **except report `06` (polling rate), which is not sent at all in BLE mode**.
+    So the `04`/`05`/`08`/`09` packets of sections 4 and 5 are, as far as the code shows, the same over BLE.
+  * The notification handler (`0x423d90`) dispatches on the first byte of the notified data: `0xA0` carries the configuration
+    (polling code, DPI, …) and `0xA1`… other message types. The BLE `0xA0` layout is **not** identical to the USB dump (for example
+    the polling code is read from byte 9 of the notification, versus byte 3 of the USB dump), so it needs to be decoded.
+  * Some routines send small BLE-only packets that start with `a1 08 …` / `a2 08 …` (8 bytes); their meaning is unknown.
+  * **Not yet known:** the exact request that makes the mouse send its configuration over `FEE4` (it may be the USB read command
+    `a0 0a 80 00 01 …` written to `FEE3`, but this was not verified), and the full layout of the `A0`/`A1`/`A2` notifications.
+  Wine has no GATT implementation, so the vendor app cannot be captured under Wine here; use a Windows BLE sniffer, or talk to the
+  characteristics directly with BlueZ (D-Bus `org.bluez.GattCharacteristic1`) to test the hypotheses above.
 
 ---
 
