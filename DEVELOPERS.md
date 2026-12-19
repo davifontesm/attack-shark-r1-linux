@@ -335,6 +335,32 @@ Nothing has to be polled: just read the hidraw fd.
 
 ---
 
+## 7b. Bluetooth mode (what is known so far)
+
+The R1 has two Bluetooth slots; they show up as `R1mouse1` and `R1mouse2` (different addresses, `HID_ID=0005:…`).
+Observations from a real unit, both slots, read from sysfs / BlueZ without writing anything:
+
+* **HID:** the report descriptor is byte-identical in both slots (266 bytes): keyboard (id 01, with LED output), mouse (id 02),
+  consumer (id 06), system control (id 08) and two vendor collections (usage page `0xFF12`): id `04` input (19 bytes) and id `05`
+  input (19 bytes) + 1 output byte. **There are no feature reports**, so the `a0`/`0a`/`04`/`08` protocol of this document does
+  *not* exist over the HID interface in Bluetooth mode. (`/dev/hidraw*` of a Bluetooth HID device is root-only; the udev rule in
+  this repository does not cover it.)
+* **GATT services** (BlueZ `GetManagedObjects`):
+
+| Service | Contents |
+|---|---|
+| `1800`, `1801`, `180a`, `180f`, `1812` | standard: Generic Access/Attribute, Device Information (manufacturer `RivieraWaves SAS`, model `RW-BLE-1.0`), **Battery**, HID |
+| **`0xFEE0`** | vendor service: `FEE1` read (`fee1_only_read`, returns 10 zero bytes), `FEE2` write-without-response, `FEE3` write, `FEE4` notify, `FEE5` indicate. Likely the configuration channel — **not decoded** |
+| `f000ffc0-0451-4000-b000-000000000000` | `FFC1` "Img Identify" and `FFC2` "Img Block": the TI **OAD (over-the-air firmware download)** service. **Do not write to it.** |
+
+* **Battery:** the standard Battery Level characteristic returned `0x64` (100 %) while the receiver reported level byte `0x0a` for the
+  same mouse (see section 7), which is how the 0–10 scale was identified.
+* The official app imports Windows BLE GATT functions (strings `BluetoothGATTUnregisterEvent`, `m_iBleNum`) and has `ms_3_BLE`
+  UI items, so Bluetooth configuration exists in the vendor tool; it most likely talks to the `0xFEE0` service. Wine has no GATT
+  implementation, so it cannot be captured the way the USB protocol was; static analysis of the exe or a Windows BLE sniffer would be needed.
+
+---
+
 ## 8. Behaviour and gotchas
 
 * **Sleep.** After the sleep timer the mouse stops answering config commands; the receiver replies with zeros.
@@ -371,6 +397,7 @@ Expect the same architecture (a0 command channel, dump = write packets, checksum
 * **RGB triples** at `dump[27:45]` are preserved but unused on the R1.
 * Reports `07`, `0c`, `10`, `22` (and `23…2e` on the cable descriptor) are declared but nothing in the official app writes them.
 * **Fire key:** the official app exposes no parameters; on hardware it acted as a held left click.
+* **Bluetooth configuration** (section 7b): the `0xFEE0` GATT channel is undecoded.
 * Macros cannot contain wheel events. 48 events is a hard limit (payload size).
 * The cable descriptor sizes for 04/05 differ by a few bytes; writes with the receiver-sized packets worked, but sizes
   were not tuned.
