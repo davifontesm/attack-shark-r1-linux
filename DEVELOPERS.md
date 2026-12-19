@@ -10,14 +10,18 @@ If you own a different Attack Shark mouse, section 9 explains how to repeat this
 Status legend used below: **[HW]** verified on a real mouse (write + read back, or physical button press),
 **[APP]** decoded from the official app (its code/tables/UI) but not independently exercised on hardware.
 
+Three ways to talk to the mouse, all carrying the same configuration packets: the 2.4 GHz receiver and the USB cable
+(HID feature reports on `hidraw`, sections 1–5) and Bluetooth LE (GATT characteristics through BlueZ, section 7b).
+
 ---
 
 ## 1. Hardware map
 
 | | |
 |---|---|
-| 2.4 GHz receiver | USB `1d57:fa60` ("Xenta 2.4G Wireless Device") |
+| 2.4 GHz receiver | USB `1d57:fa60` (`lsusb` says "Xenta 2.4G Wireless Device", the kernel names it "LXDDZ 2.4G Wireless Device") |
 | Mouse over USB cable | USB `1d57:fa61` ("Xenta R1mouse") — a separate device, shows up when you plug the cable |
+| Bluetooth LE (two slots) | shows up as `R1mouse1` / `R1mouse2`; the HID side is a `HID_ID=0005:…` hidraw node (root-only, not needed), the configuration channel is GATT — see section 7b |
 | Keyboard-like interface (seen in some setups) | `320f:5016` — unrelated, **never touch it** |
 
 Both `fa60` and `fa61` expose 4 HID interfaces:
@@ -314,7 +318,7 @@ ripple, angle snap, sleep timers and the three editable buttons (raw 3-byte entr
 The receiver pushes this input report by itself every ~2 s (read it with a plain `read()` on the hidraw fd):
 
 ```
-03 10 40 <state> <percent>
+03 10 40 <state> <level>
 ```
 
 | Byte | Meaning |
@@ -329,9 +333,11 @@ Note on the scale: with the mouse fully charged, the receiver sent `0a` while th
 observed yet, so the mapping `level × 10 %` is an inference; if you see another value, please compare it with the Bluetooth
 battery percentage and open an issue.
 
-With the cable plugged in, the **mouse itself** (`fa61`, interface 2) sends the same report with state `03`; the receiver then
-keeps repeating its last value (state `01`) — so the app prefers the cable device when it exists. **[HW]**
-Nothing has to be polled: just read the hidraw fd.
+With the cable plugged in, the **mouse itself** (`fa61`, interface 2) sends the same report with state `03`; the receiver is silent
+then. The receiver is also silent while the mouse is in Bluetooth mode (0 reports in 6 s). **[HW]** So a reading older than a few
+seconds must be discarded rather than shown (the app expires it after 15 s). Over Bluetooth the same 4 bytes (without the `03` ID)
+arrive on GATT characteristic `FEE4` about every 5 s, and the standard Battery Service reports the real percentage.
+Nothing has to be polled: just read the hidraw fd (or listen to the notifications).
 
 ---
 
@@ -394,8 +400,11 @@ Observations from a real unit, both slots, read from sysfs / BlueZ without writi
 * **Post-write silence.** After a write the mouse may not answer for a few seconds (see section 3).
 * **Unknown bytes.** Never rebuild a packet from scratch; patch the dump (there are firmware-owned bytes, e.g. `ff`
   runs, the six RGB triples, the fixed button entries).
-* **Cable vs receiver.** Prefer the cable device when present. The receiver's config channel is silent while the mouse
-  is in cable mode.
+* **Cable vs Bluetooth vs receiver.** Prefer the cable device when present, then Bluetooth, then the receiver. The receiver's
+  config channel is silent while the mouse is on the cable or on Bluetooth.
+* **Bluetooth specifics.** Only one mode is active at a time (the mouse has a mode switch). The BLE connection drops when the
+  mouse sleeps; there is no polling-rate setting over BLE; BlueZ must be running and the mouse paired and connected in the system
+  Bluetooth settings (no udev rule is needed, BlueZ talks to the characteristics over D-Bus).
 * **`hidraw` numbers change** between plugs; always look them up by `HID_ID` + interface number.
 * **Permissions.** `TAG+="uaccess"` gives the active session user access; the app shows a banner when it cannot open the node.
 
@@ -423,7 +432,9 @@ Expect the same architecture (a0 command channel, dump = write packets, checksum
 * **RGB triples** at `dump[27:45]` are preserved but unused on the R1.
 * Reports `07`, `0c`, `10`, `22` (and `23…2e` on the cable descriptor) are declared but nothing in the official app writes them.
 * **Fire key:** the official app exposes no parameters; on hardware it acted as a held left click.
-* **Bluetooth writes** (section 7b): reading and the `04`/`05`/`08` packets work over GATT `0xFEE0`; `09` (macros) is untested.
+* **Bluetooth** (section 7b): reading and the `04`/`05`/`08` packets work over GATT `0xFEE0`; `09` (macros) is untested; the `a1 08` / `a2 08`
+  messages and the `FEE5` indications are not decoded.
+* **Battery scale:** only level `0x0a` (full) has been observed; the `level × 10 %` mapping for 1–9 is an inference (section 7).
 * Macros cannot contain wheel events. 48 events is a hard limit (payload size).
 * The cable descriptor sizes for 04/05 differ by a few bytes; writes with the receiver-sized packets worked, but sizes
   were not tuned.
@@ -434,9 +445,10 @@ Expect the same architecture (a0 command channel, dump = write packets, checksum
 
 | Path | What |
 |---|---|
-| `r1/hid.py` | `hidraw` lookup + ioctls (`command()` implements the a0 read protocol, `drain_input()` the status reports) |
+| `r1/hid.py` | `hidraw` lookup + ioctls (`command()` implements the a0 read protocol, `drain_input()` the status reports), `bluetooth_mouse_present()` |
+| `r1/ble.py` | Bluetooth LE transport over BlueZ/D-Bus with the same interface as `Hidraw` (`command()`, `set_feature()`, `drain_input()`) |
 | `r1/protocol.py` | the protocol above: `Config` (dump ↔ fields ↔ packets), macros, shortcuts, `parse_status()` |
-| `r1/device.py` | worker thread: periodic read, merged pending writes, read-back verification, cable preference, battery polling |
+| `r1/device.py` | worker thread: picks the transport (cable > Bluetooth > receiver), periodic read, merged pending writes, read-back verification, battery with expiry; `BLE_WRITE_SECTIONS` says which packets may be written over Bluetooth |
 | `r1/profiles.py` | JSON profiles and macros |
 | `r1/keys.py` | GDK key name → USB HID usage |
 | `r1/ui.py`, `r1/mouse_widget.py`, `r1/style.css` | GTK4 + libadwaita UI |
@@ -455,7 +467,7 @@ If the file is missing, a vector silhouette is drawn instead, so you can swap in
 
 ```bash
 python3 -c "import sys; sys.path.insert(0,'.'); import r1.protocol"      # no hardware needed
-R1_PAGE=macros ./attack-shark-r1                                        # open a given tab (buttons, macros, dpi, desempenho, energia, perfis)
+R1_PAGE=macros ./attack-shark-r1                                        # open a given tab: botoes, macros, dpi, desempenho, energia, perfis
 ```
 
 Pull requests with new findings (especially other models) are very welcome — please include the raw hex you saw and

@@ -109,8 +109,8 @@ EN = {
     "O mouse está dormindo. Mova-o ou clique para acordá-lo; as alterações pendentes serão aplicadas.":
         "The mouse is asleep. Move or click it to wake it; pending changes will then be applied.",
     "Regra de acesso ao mouse": "Mouse access rule",
-    "Rode no terminal, dentro da pasta do app:\n\n    ./instalar.sh\n\nEle pede sua senha uma vez para copiar a regra udev. Depois desconecte e reconecte o receptor USB.":
-        "Run this in a terminal, inside the app folder:\n\n    ./instalar.sh\n\nIt asks for your password once to copy the udev rule. Then unplug and replug the USB receiver.",
+    "Rode no terminal, dentro da pasta onde você baixou o repositório:\n\n    ./install.sh\n\nEle pede sua senha uma vez para copiar a regra udev. Depois desconecte e reconecte o receptor USB.":
+        "Run this in a terminal, inside the folder where you cloned the repository:\n\n    ./install.sh\n\nIt asks for your password once to copy the udev rule. Then unplug and replug the USB receiver.",
     "Entendi": "Got it",
     # --- language / about
     "Reiniciar para aplicar o idioma": "Restart to apply the language",

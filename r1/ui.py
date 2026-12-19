@@ -648,7 +648,7 @@ class Window(Adw.ApplicationWindow):
 
     def _banner_clicked(self, _b):
         d = Adw.AlertDialog(heading=tr("Regra de acesso ao mouse"),
-                            body=tr("Rode no terminal, dentro da pasta do app:\n\n    ./instalar.sh\n\nEle pede sua senha uma vez para copiar a regra udev. Depois desconecte e reconecte o receptor USB."))
+                            body=tr("Rode no terminal, dentro da pasta onde você baixou o repositório:\n\n    ./install.sh\n\nEle pede sua senha uma vez para copiar a regra udev. Depois desconecte e reconecte o receptor USB."))
         d.add_response("ok", tr("Entendi"))
         d.present(self)
 
