@@ -214,6 +214,12 @@ def parse_status(reports):
     return last
 
 
+def battery_percent(raw):
+    """O byte de bateria do relatório 03 parece ser um nível de 0 a 10 (10 = cheia): com o mouse cheio o receptor
+    manda 0x0a enquanto o Bluetooth do mesmo mouse informa 100 %. Valores acima de 10 são tratados como já em %."""
+    return raw * 10 if raw <= 10 else min(raw, 100)
+
+
 def write_sections(dev, cfg, sections=("04", "05", "06", "08")):
     import time
     for s in sections:

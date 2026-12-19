@@ -322,7 +322,12 @@ The receiver pushes this input report by itself every ~2 s (read it with a plain
 | `10` | device class (R1) |
 | `40` | message type "battery" |
 | `<state>` | `01` normal · `03` charging (cable) · `02` also handled by the official app as a charging variant |
-| `<percent>` | 1-100 |
+| `<level>` | **0-10, 10 = full** (see the note below). Older versions of this app treated it as a percentage. |
+
+Note on the scale: with the mouse fully charged, the receiver sent `0a` while the same mouse reported 100 % over Bluetooth
+(BlueZ/UPower battery service) at the same moment, and the official app drew its battery bar full. Values 1-9 have not been
+observed yet, so the mapping `level × 10 %` is an inference; if you see another value, please compare it with the Bluetooth
+battery percentage and open an issue.
 
 With the cable plugged in, the **mouse itself** (`fa61`, interface 2) sends the same report with state `03`; the receiver then
 keeps repeating its last value (state `01`) — so the app prefers the cable device when it exists. **[HW]**

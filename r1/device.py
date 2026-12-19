@@ -5,7 +5,7 @@ import time
 
 from .i18n import tr
 from .hid import WIRED_PID, DeviceNotFound, Hidraw, NoPermission, bluetooth_mouse_present, find_hidraw
-from .protocol import Config, parse_status, read_config, write_macro, write_sections
+from .protocol import Config, battery_percent, parse_status, read_config, write_macro, write_sections
 
 # estados informados para a interface
 SEM_DONGLE, SEM_PERMISSAO, DORMINDO, CONECTADO = "sem_dongle", "sem_permissao", "dormindo", "conectado"
@@ -96,7 +96,7 @@ class Worker(threading.Thread):
         elif self._st and now - self._st_time > BATTERY_STALE_S:
             self._st = None          # leitura velha: o mouse não está falando com este canal
         if self.on_battery:
-            self.on_battery(*(self._st or (None, None)))
+            self.on_battery(*((self._st[0], battery_percent(self._st[1])) if self._st else (None, None)))
 
     def _do_write(self, cfg, sections, macros):
         cur = self._read(tries=4)
