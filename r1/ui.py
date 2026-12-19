@@ -640,7 +640,7 @@ class Window(Adw.ApplicationWindow):
             self.banner.set_button_label("")
             self.banner.set_revealed(True)
         elif state == CONECTADO and (path or "").startswith("ble:"):
-            self.banner.set_title(tr("Bluetooth: dá para ver as configurações, mas gravar por aqui ainda não foi liberado. Para alterar, use o receptor 2.4G ou o cabo."))
+            self.banner.set_title(tr("Bluetooth: dá para ver tudo, mas só os tempos (suspensão e resposta dos botões) podem ser gravados. Para o resto, use o receptor 2.4G ou o cabo."))
             self.banner.set_button_label("")
             self.banner.set_revealed(True)
         else:
