@@ -22,6 +22,8 @@ the R1 (except the LED options, which the official app hides for this model), an
 * **Polling rate** 125 / 250 / 500 / 1000 Hz, **button debounce** 4–50 ms, **Ripple Control**, **Angle Snap**
 * **Power:** sleep (0.5–30 min) and deep sleep (1–60 min) timers, **battery level and charging state**
 * **Profiles** saved on your computer, with import/export (JSON)
+* **Changes are written by themselves**, about half a second after you make them (no Apply button), and only while the
+  mouse is connected and awake: otherwise the controls are locked, so nothing is kept to be written later
 * Works over the **2.4 GHz receiver**, the **USB cable** and **Bluetooth** (it switches automatically)
 * English (default) / Português (menu ⋮ → Language)
 
@@ -68,8 +70,9 @@ other desktops (for example KDE); other desktops and distributions have not been
 
 ### Notes
 
-* **The mouse sleeps.** The receiver can only talk to the mouse while it is awake. Move the mouse; pending changes are
-  applied when it wakes up. Over Bluetooth the connection drops when the mouse sleeps.
+* **The mouse sleeps.** The receiver can only talk to the mouse while it is awake, so the settings are locked while it
+  sleeps. Move the mouse and they unlock, showing the settings read from the mouse. Over Bluetooth the connection drops
+  when the mouse sleeps, and the polling rate and macros stay locked (they cannot be written in that mode).
 * **Battery.** The receiver reports the level as a number from 0 to 10 and the app shows it as a percentage. Only "full"
   (10 = 100 %) has been observed so far, so intermediate values are an inference; over Bluetooth the system's own percentage is exact.
 * Profiles, macros and the language are stored in `~/.config/attack-shark-r1/`.
@@ -84,10 +87,11 @@ other desktops (for example KDE); other desktops and distributions have not been
 |---|---|
 | "● No access permission" | Run `./install.sh` again (it installs the udev rule) and unplug/replug the receiver. The rule uses `uaccess`, so it needs a local desktop login (not SSH). |
 | "● Receiver not found" | `lsusb \| grep 1d57` should list `1d57:fa60`. Plug the receiver in and turn the mouse to 2.4G. |
-| "● Mouse asleep — move it" | Move or click the mouse; the app retries by itself. |
+| "● Mouse asleep — move it" | Move or click the mouse; the settings unlock when it wakes. |
+| Everything is greyed out | The mouse is not connected or is asleep: settings can only be changed with it connected and awake. |
 | Status says Bluetooth but nothing loads | The mouse must be *connected* (not only paired) in your Bluetooth settings, and `bluetoothd` must be running. Its name is `R1mouse1` or `R1mouse2`. |
 | Battery shows "—" | The app got no status report in the last 15 s (for example the receiver while the mouse is on Bluetooth or on the cable). |
-| Changes do not stick | The app reads the settings back after writing; if it cannot confirm, it says so. Wake the mouse and apply again. |
+| Changes do not stick | The app reads the settings back after writing; if it cannot confirm, it says so. Wake the mouse and change the setting again. |
 | Wrong language | Menu ⋮ → Language. English is the default. |
 
 ## Tested on real hardware

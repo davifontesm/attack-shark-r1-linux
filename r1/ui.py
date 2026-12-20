@@ -53,6 +53,9 @@ class Window(Adw.ApplicationWindow):
         self.set_icon_name(APP_ID)
         self.cfg = Config()
         self.connected = False
+        self._lockable = []        # controls that change the mouse: usable only while it is connected
+        self._ble_locked = []      # also locked over Bluetooth (polling rate and macros cannot be written there)
+        self._apply_btns = []
         self._loading = False
         self._dirty = set()
         self._timer = 0
@@ -217,6 +220,7 @@ class Window(Adw.ApplicationWindow):
             self.btn_rows[b] = row
         note = self._note(tr("Atalhos, macros (teclas e cliques) e as ações da lista foram testados no mouse real. O botão de disparo "
                           "age como um clique esquerdo enquanto você segura."))
+        self._lockable.append(g)
         self._page("botoes", tr("Botões"), "input-mouse-symbolic", [g, note])
 
     # --- Macros
@@ -231,6 +235,7 @@ class Window(Adw.ApplicationWindow):
         new.connect("clicked", lambda _b: self._macro_editor(None))
         note = self._note(tr("Cada botão guarda um macro de até 48 eventos (tecla apertada ou solta). Os atrasos vão em passos de 10 ms (10 a 1270 ms). "
                           "Use “Inserir clique” para pôr cliques do mouse no macro."))
+        self._ble_locked += [new, self.macro_group]
         self._page("macros", tr("Macros"), "media-record-symbolic", [new, self.macro_group, note])
         self._render_macros()
 
@@ -452,6 +457,7 @@ class Window(Adw.ApplicationWindow):
             self.dpi_scales.append(scale)
             self.dpi_labels.append(lab)
             self.dpi_radios.append(radio)
+        self._lockable.append(g)
         self._page("dpi", "DPI", "speedometer-symbolic", [g])
 
     # --- Desempenho
@@ -472,6 +478,8 @@ class Window(Adw.ApplicationWindow):
         self.angle_row.connect("notify::active", self._on_angle)
         for r in (self.deb_row, self.ripple_row, self.angle_row):
             g2.add(r)
+        self._lockable.append(g2)
+        self._ble_locked.append(g1)
         self._page("desempenho", tr("Ajustes"), "applications-games-symbolic", [g1, g2])
 
     # --- Energia
@@ -510,6 +518,7 @@ class Window(Adw.ApplicationWindow):
         card.append(top)
         card.append(self.en_bar)
         gb.add(card)
+        self._lockable.append(g)
         self._page("energia", tr("Energia"), "battery-symbolic", [gb, g])
 
     # --- Perfis
@@ -532,14 +541,17 @@ class Window(Adw.ApplicationWindow):
         for r in self.prof_rows:
             self.prof_group.remove(r)
         self.prof_rows = []
+        self._apply_btns = []
         if not self._profiles:
             r = Adw.ActionRow(title=tr("Nenhum perfil salvo ainda"), subtitle=tr("Ajuste o mouse e use “Salvar configuração atual”."))
             self.prof_group.add(r)
             self.prof_rows.append(r)
         for name in sorted(self._profiles):
             r = Adw.ActionRow(title=GLib.markup_escape_text(name), subtitle=self._summary(self._profiles[name]))
-            apply = Gtk.Button(label=tr("Aplicar"), valign=Gtk.Align.CENTER)
+            apply = Gtk.Button(label=tr("Carregar"), valign=Gtk.Align.CENTER, sensitive=self.connected,
+                               tooltip_text=tr("Grava este perfil no mouse"))
             apply.connect("clicked", lambda _b, n=name: self._apply_profile(n))
+            self._apply_btns.append(apply)
             exp = Gtk.Button(icon_name="document-send-symbolic", valign=Gtk.Align.CENTER, tooltip_text=tr("Exportar"))
             exp.add_css_class("flat")
             exp.connect("clicked", lambda _b, n=name: self._export_profile(n))
@@ -605,6 +617,11 @@ class Window(Adw.ApplicationWindow):
     def _update_status(self, state, path):
         self._last_state = state
         self.connected = state == CONECTADO
+        ble = (path or "").startswith("ble:")
+        for w in self._lockable + self._apply_btns:
+            w.set_sensitive(self.connected)
+        for w in self._ble_locked:
+            w.set_sensitive(self.connected and not ble)
         txt, css = {
             CONECTADO: ((tr("● Conectado por Bluetooth"), "ok") if (path or "").startswith("ble:")
                         else (tr("● Conectado pelo cabo"), "ok") if self.cabo else (tr("● Conectado"), "ok")),
@@ -636,7 +653,7 @@ class Window(Adw.ApplicationWindow):
             self.banner.set_button_label("")
             self.banner.set_revealed(True)
         elif state == DORMINDO:
-            self.banner.set_title(tr("O mouse está dormindo. Mova-o ou clique para acordá-lo; as alterações pendentes serão aplicadas."))
+            self.banner.set_title(tr("O mouse está dormindo. Mova-o ou clique para acordá-lo e poder mudar as configurações."))
             self.banner.set_button_label("")
             self.banner.set_revealed(True)
         elif state == CONECTADO and (path or "").startswith("ble:"):
@@ -703,7 +720,7 @@ class Window(Adw.ApplicationWindow):
 
     # ------------------------------------------------------------------ edições -> mouse
     def _touch(self, *sections):
-        if self._loading:
+        if self._loading or not self.connected:   # controls are locked then; never keep changes for later
             return
         self._dirty.update(sections)
         if self._timer:

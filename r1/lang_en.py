@@ -106,8 +106,10 @@ EN = {
         "R1 2.4G receiver not found. Plug in the USB receiver and turn the mouse on.",
     "Mouse no cabo: aguardando resposta dele. Se não responder, desplugue e use o modo receptor.":
         "Mouse on cable: waiting for it to answer. If it does not, unplug the cable and use receiver mode.",
-    "O mouse está dormindo. Mova-o ou clique para acordá-lo; as alterações pendentes serão aplicadas.":
-        "The mouse is asleep. Move or click it to wake it; pending changes will then be applied.",
+    "O mouse está dormindo. Mova-o ou clique para acordá-lo e poder mudar as configurações.":
+        "The mouse is asleep. Move or click it to wake it and change the settings.",
+    "Carregar": "Load",
+    "Grava este perfil no mouse": "Writes this profile to the mouse",
     "Regra de acesso ao mouse": "Mouse access rule",
     "Rode no terminal, dentro da pasta onde você baixou o repositório:\n\n    ./install.sh\n\nEle pede sua senha uma vez para copiar a regra udev. Depois desconecte e reconecte o receptor USB.":
         "Run this in a terminal, inside the folder where you cloned the repository:\n\n    ./install.sh\n\nIt asks for your password once to copy the udev rule. Then unplug and replug the USB receiver.",

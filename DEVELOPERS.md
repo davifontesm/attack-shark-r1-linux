@@ -99,7 +99,7 @@ export WINEPREFIX=$PWD/prefix WINEDLLOVERRIDES="winemenubuilder.exe=d;mscoree,ms
 cd app && R1_HID_LOG=$PWD/../hid.log LD_PRELOAD=$PWD/../shim.so wine AttackShark.exe
 ```
 
-`GETID=0a` in the log means the app read the 128-byte configuration. Every *Apply* click shows the `SET` packets.
+`GETID=0a` in the log means the app read the 128-byte configuration. Every *Apply* click in the official app shows the `SET` packets.
 (The wrapper DLLs for each model are `hiddriver_N.dll`; the R1 is **MS_3 / `hiddriver_3.dll`**.)
 
 ### 2.2 Drive the GUI to generate captures
@@ -396,7 +396,8 @@ Observations from a real unit, both slots, read from sysfs / BlueZ without writi
 ## 8. Behaviour and gotchas
 
 * **Sleep.** After the sleep timer the mouse stops answering config commands; the receiver replies with zeros.
-  Wake it (move/click) and retry. The app shows a "mouse asleep" state and keeps pending writes.
+  Wake it (move/click) and retry. The app shows a "mouse asleep" state and locks the controls; a write that was
+  already sent and not confirmed is retried when it wakes. Edits are never queued while the mouse is away.
 * **Post-write silence.** After a write the mouse may not answer for a few seconds (see section 3).
 * **Unknown bytes.** Never rebuild a packet from scratch; patch the dump (there are firmware-owned bytes, e.g. `ff`
   runs, the six RGB triples, the fixed button entries).
