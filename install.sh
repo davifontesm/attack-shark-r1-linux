@@ -25,6 +25,9 @@ cp "$HERE/data/$APP_ID.png" "$HOME/.local/share/icons/hicolor/512x512/apps/"
 cp "$HERE/data/$APP_ID.desktop" "$HOME/.local/share/applications/"
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
 gtk-update-icon-cache -q "$HOME/.local/share/icons/hicolor" 2>/dev/null || true
+# Without an index.theme the cache update above does nothing, and GNOME only rescans icons when the
+# theme folder itself changes: touch it so the new icon shows up without logging out.
+touch "$HOME/.local/share/icons/hicolor"
 
 if ! cmp -s "$HERE/data/70-attack-shark.rules" "$RULE" 2>/dev/null; then
   echo "Installing the udev rule (asks for your password)…"
